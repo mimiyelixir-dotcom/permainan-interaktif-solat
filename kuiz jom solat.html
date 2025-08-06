@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Permainan Interaktif: Jom Solat!</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.7.77/Tone.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Poppins', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+        .jawi {
+            font-size: 1.5rem; /* Saiz lebih besar untuk Jawi */
+            line-height: 2.5rem;
+        }
+        .rumi {
+            font-size: 1rem;
+        }
+        .btn {
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+        .btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 6px 10px rgba(0,0,0,0.15);
+        }
+        .card {
+            background: rgba(255, 255, 255, 0.9);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+        .correct-answer {
+            animation: correct-pulse 0.5s;
+            background-color: #22c55e !important; /* green-500 */
+            color: white !important;
+        }
+        .wrong-answer {
+            animation: wrong-shake 0.5s;
+            background-color: #ef4444 !important; /* red-500 */
+            color: white !important;
+        }
+        @keyframes correct-pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+            100% { transform: scale(1); }
+        }
+        @keyframes wrong-shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-5px); }
+            75% { transform: translateX(5px); }
+        }
+        .screen {
+            display: none;
+        }
+        .accordion-content {
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height 0.4s ease-out;
+            background-color: #f7f8fc;
+            border-radius: 0 0 10px 10px;
+        }
+        .accordion-button::after {
+            content: '+';
+            font-size: 1.5rem;
+            font-weight: bold;
+            color: #4f46e5;
+            transition: transform 0.3s ease;
+        }
+        .accordion-button.active::after {
+            transform: rotate(45deg);
+        }
+    </style>
+</head>
+<body class="min-h-screen flex items-center justify-center p-4">
+
+    <div id="main-container" class="w-full max-w-2xl mx-auto">
+
+        <!-- Skrin Utama -->
+        <div id="main-menu" class="screen card p-8 text-center">
+            <h1 class="text-4xl md:text-5xl font-bold text-indigo-700">Jom Solat!</h1>
+            <p class="text-2xl md:text-3xl font-bold text-gray-600 jawi mt-2">جوم سولت!</p>
+            <p class="mt-4 text-gray-600">Jom belajar dan bermain sambil mengenal bacaan dalam solat.</p>
+            <div class="mt-8 space-y-4">
+                <button onclick="showScreen('game-screen'); startGame();" class="btn w-full bg-yellow-400 text-gray-800 font-bold py-4 px-6 rounded-xl text-xl">
+                    Mula Main (مولا ماءين)
+                </button>
+                <button onclick="showScreen('notes-screen');" class="btn w-full bg-blue-500 text-white font-bold py-4 px-6 rounded-xl text-xl">
+                    Nota Bacaan (نوتا باچاءن)
+                </button>
+            </div>
+        </div>
+
+        <!-- Skrin Nota -->
+        <div id="notes-screen" class="screen card p-6">
+            <h2 class="text-2xl font-bold text-center text-indigo-700">Nota Bacaan Solat</h2>
+            <p class="text-xl font-bold text-center text-gray-600 jawi">نوتا باچاءن سولت</p>
+            <div id="notes-content" class="mt-6 space-y-3 max-h-[60vh] overflow-y-auto pr-2">
+                <!-- Kandungan nota interaktif akan dimasukkan oleh JavaScript -->
+            </div>
+            <button onclick="showScreen('main-menu');" class="btn mt-6 w-full bg-gray-500 text-white font-bold py-3 px-6 rounded-xl">
+                Kembali (کمبالي)
+            </button>
+        </div>
+
+        <!-- Skrin Permainan -->
+        <div id="game-screen" class="screen card p-6 text-center">
+            <div class="flex justify-between items-center mb-4">
+                <h3 id="level-indicator" class="text-lg font-bold text-indigo-700">Level 1 / 10</h3>
+                <button onclick="showScreen('main-menu');" class="btn bg-gray-200 text-gray-700 font-bold py-2 px-4 rounded-lg text-sm">Keluar</button>
+            </div>
+            <div class="bg-indigo-100 p-4 rounded-lg min-h-[150px] flex flex-col justify-center">
+                <p id="question-rumi" class="text-lg font-semibold text-gray-800"></p>
+                <p id="question-jawi" class="jawi text-gray-700 mt-2"></p>
+            </div>
+            <div id="options-container" class="mt-6 grid grid-cols-1 md:grid-cols-2 gap-4">
+                <!-- Pilihan jawapan akan dimasukkan oleh JavaScript -->
+            </div>
+            <div id="feedback-message" class="mt-4 h-8 text-xl font-bold"></div>
+        </div>
+
+        <!-- Skrin Kemenangan -->
+        <div id="end-screen" class="screen card p-8 text-center">
+            <h1 class="text-5xl">🎉</h1>
+            <h2 class="text-3xl font-bold text-green-600 mt-4">Tahniah!</h2>
+            <p class="text-2xl font-bold text-gray-600 jawi mt-2">تهنيئه!</p>
+            <p class="mt-4 text-gray-700">Anda berjaya melengkapkan semua tahap. Hebat!</p>
+            <div class="mt-8 space-y-4">
+                <button onclick="showScreen('game-screen'); startGame();" class="btn w-full bg-yellow-400 text-gray-800 font-bold py-4 px-6 rounded-xl text-xl">
+                    Main Semula (ماءين سمولا)
+                </button>
+                <button onclick="showScreen('main-menu');" class="btn w-full bg-gray-500 text-white font-bold py-3 px-6 rounded-xl">
+                    Menu Utama (منو اوتام)
+                </button>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        // --- DATA PERMAINAN ---
+        const gameData = [
+            // Data soalan masih sama seperti sebelumnya
+            { level: 1, question_rumi: "Manakah lafaz Takbiratul Ihram yang betul?", question_jawi: "مانکه لفظ تکبيرة الإحرام يڠ بتول؟", options: [{ rumi: "Allahu Akbar", jawi: "اللهُ أَكْبَر", correct: true }, { rumi: "Subhanallah", jawi: "سُبْحَانَ ٱللَّٰهِ", correct: false }, { rumi: "Bismillah", jawi: "بِسْمِ اللَّهِ", correct: false }, { rumi: "Alhamdulillah", jawi: "ٱلْحَمْدُ لِلَّٰهِ", correct: false }] },
+            { level: 2, question_rumi: "Bacaan ini dibaca selepas Takbiratul Ihram. Ia adalah bacaan sunat. Apakah ia?", question_jawi: "باچاءن اين دباچ سلڤس تکبيرة الإحرام. اي اداله باچاءن سنة. اڤاکه اي؟", options: [{ rumi: "Doa Iftitah", jawi: "دعاء افتتاح", correct: true }, { rumi: "Surah Al-Fatihah", jawi: "سورة الفاتحة", correct: false }, { rumi: "Doa Qunut", jawi: "دعاء قنوت", correct: false }, { rumi: "Tahiyat Akhir", jawi: "تحيات أخير", correct: false }] },
+            { level: 3, question_rumi: "Apakah bacaan yang wajib dibaca dalam setiap rakaat?", question_jawi: "اڤاکه باچاءن يڠ واجب دباچ دالم ستياڤ رکعة؟", options: [{ rumi: "Surah Al-Ikhlas", jawi: "سورة الإخلاص", correct: false }, { rumi: "Surah Al-Fatihah", jawi: "سورة الفاتحة", correct: true }, { rumi: "Ayat Kursi", jawi: "آية الكرسي", correct: false }, { rumi: "Doa Iftitah", jawi: "دعاء افتتاح", correct: false }] },
+            { level: 4, question_rumi: "Semasa rukuk, kita membaca...", question_jawi: "سمس روكوع، كيت ممباچ...", options: [{ rumi: "Subhaana Rabbiyal A'laa Wabihamdih", jawi: "سُبْحَانَ رَبِّيَ الأَعْلَى وَبِحَمْدِهِ", correct: false }, { rumi: "Sami'allaahu Liman Hamidah", jawi: "سَمِعَ اللهُ لِمَنْ حَمِدَهُ", correct: false }, { rumi: "Subhaana Rabbiyal 'Aziimi Wabihamdih", jawi: "سُبْحَانَ رَبِّيَ الْعَظِيمِ وَبِحَمْدِهِ", correct: true }, { rumi: "Allahu Akbar", jawi: "اللهُ أَكْبَر", correct: false }] },
+            { level: 5, question_rumi: "Selepas bangun dari rukuk (I'tidal), kita menyebut...", question_jawi: "سلڤس باڠون دري روكوع (اعتدال)، كيت مڽبوت...", options: [{ rumi: "Sami'allaahu Liman Hamidah", jawi: "سَمِعَ اللهُ لِمَنْ حَمِدَهُ", correct: true }, { rumi: "Rabbanaa Lakal Hamd", jawi: "رَبَّنَا لَكَ الْحَمْدُ", correct: false }, { rumi: "Subhaana Rabbiyal 'Aziimi", jawi: "سُبْحَانَ رَبِّيَ الْعَظِيمِ", correct: false }, { rumi: "Allahu Akbar", jawi: "اللهُ أَكْبَر", correct: false }] },
+            { level: 6, question_rumi: "Apakah bacaan tasbih semasa sujud?", question_jawi: "اڤاکه باچاءن تسبيح سمس سوجود؟", options: [{ rumi: "Subhaana Rabbiyal 'Aziimi Wabihamdih", jawi: "سُبْحَانَ رَبِّيَ الْعَظِيمِ وَبِحَمْدِهِ", correct: false }, { rumi: "Allahu Akbar", jawi: "اللهُ أَكْبَر", correct: false }, { rumi: "Subhaana Rabbiyal A'laa Wabihamdih", jawi: "سُبْحَانَ رَبِّيَ الأَعْلَى وَبِحَمْدِهِ", correct: true }, { rumi: "Rabbighfirli", jawi: "رَبِّ اغْفِرْ لِي", correct: false }] },
+            { level: 7, question_rumi: "Bacaan 'Rabbighfirli Warhamni...' dibaca semasa...", question_jawi: "باچاءن 'رَبِّ اغْفِرْ لِي وَارْحَمْنِي...' دباچ سمس...", options: [{ rumi: "Sujud", jawi: "سوجود", correct: false }, { rumi: "Duduk di antara dua sujud", jawi: "دودوق دانتارا دوا سوجود", correct: true }, { rumi: "Rukuk", jawi: "روكوع", correct: false }, { rumi: "Tahiyat Awal", jawi: "تحيات اول", correct: false }] },
+            { level: 8, question_rumi: "Manakah permulaan bacaan Tahiyat?", question_jawi: "مانکه ڤرمولاءن باچاءن تحيات؟", options: [{ rumi: "Allahumma Solli 'Alaa Muhammad", jawi: "اللَّهُمَّ صَلِّ عَلَى مُحَمَّد", correct: false }, { rumi: "Assalamualaikum Ayuhan Nabiy", jawi: "السَّلاَمُ عَلَيْكَ أَيُّهَا النَّبِيُّ", correct: false }, { rumi: "Attahiyyaatul Mubaarakaatush...", jawi: "التَّحِيَّاتُ الْمُبَارَكَاتُ...", correct: true }, { rumi: "Asyhadu an Laa ilaaha illallaah", jawi: "أَشْهَدُ أَنْ لاَ إِلَهَ إِلاَّ اللَّهُ", correct: false }] },
+            { level: 9, question_rumi: "Selepas membaca Tahiyat, kita perlu membaca __________ ke atas Nabi Muhammad SAW.", question_jawi: "سلڤس ممباچ تحيات، كيت ڤرلو ممباچ __________ كأتس نبي محمد صلى الله عليه وسلم.", options: [{ rumi: "Selawat", jawi: "صلوات", correct: true }, { rumi: "Tasbih", jawi: "تسبيح", correct: false }, { rumi: "Takbir", jawi: "تکبير", correct: false }, { rumi: "Istighfar", jawi: "استغفار", correct: false }] },
+            { level: 10, question_rumi: "Solat diakhiri dengan memberi...", question_jawi: "سولت دأخري دڠن ممبري...", options: [{ rumi: "Takbir", jawi: "تکبير", correct: false }, { rumi: "Salam", jawi: "سلام", correct: true }, { rumi: "Tazkirah", jawi: "تذکرة", correct: false }, { rumi: "Doa", jawi: "دعاء", correct: false }] }
+        ];
+
+        const notesData = [
+            { type: 'Wajib', title_rumi: 'Takbiratul Ihram', title_jawi: 'تکبيرة الإحرام', full_rumi: 'Allahu Akbar', full_jawi: 'اللهُ أَكْبَر', translation: 'Allah Maha Besar' },
+            { type: 'Sunat', title_rumi: 'Doa Iftitah', title_jawi: 'دعاء افتتاح', full_rumi: "Allahu Akbaru kabira, walhamdulillahi kathira, wa subhanallahi bukratan wa asila. Wajjahtu wajhiya lillazi fataras samawati wal ardha hanifam musliman wama ana minal musyrikin. Inna solati, wa nusuki, wa mahyaya, wa mamati, lillahi Rabbil 'alamin. La syarikalahu wa bizalika umirtu wa ana minal muslimin.", full_jawi: "اللهُ أَكْبَرُ كَبِيرًا وَالْحَمْدُ لِلَّهِ كَثِيرًا وَسُبْحَانَ اللَّهِ بُكْرَةً وَأَصِيلاً. وَجَّهْتُ وَجْهِيَ لِلَّذِي فَطَرَ السَّمَاوَاتِ وَالأَرْضَ حَنِيفًا مُسْلِمًا وَمَا أَنَا مِنَ الْمُشْرِكِينَ. إِنَّ صَلاتِي وَنُسُكِي وَمَحْيَايَ وَمَمَاتِي لِلَّهِ رَبِّ الْعَالَمِينَ. لا شَرِيكَ لَهُ وَبِذَلِكَ أُمِرْتُ وَأَنَا مِنَ الْمُسْلِمِينَ.", translation: 'Allah Maha Besar, segala puji bagi Allah...' },
+            { type: 'Wajib', title_rumi: 'Surah Al-Fatihah', title_jawi: 'سورة الفاتحة', full_rumi: "Bismillahir rahmanir rahim. Alhamdulillahi rabbil 'alamin. Arrahmanirrahim. Maliki yaumiddin. Iyyaka na'budu waiyyaka nasta'in. Ihdinassiratal mustaqim. Siratallazina an'amta 'alaihim ghairil maghdubi 'alaihim waladdalin. Aamiin.", full_jawi: "بِسْمِ اللَّهِ الرَّحْمَنِ الرَّحِيمِ. الْحَمْدُ لِلَّهِ رَبِّ الْعَالَمِينَ. الرَّحْمَنِ الرَّحِيمِ. مَالِكِ يَوْمِ الدِّينِ. إِيَّاكَ نَعْبُدُ وَإِيَّاكَ نَسْتَعِينُ. اهْدِنَا الصِّرَاطَ الْمُسْتَقِيمَ. صِرَاطَ الَّذِينَ أَنْعَمْتَ عَلَيْهِمْ غَيْرِ الْمَغْضُوبِ عَلَيْهِمْ وَلا الضَّالِّينَ. آمين.", translation: 'Dengan nama Allah yang Maha Pemurah lagi Maha Penyayang...' },
+            { type: 'Wajib', title_rumi: 'Bacaan Rukuk', title_jawi: 'باچاءن روكوع', full_rumi: "Subhaana Rabbiyal 'Aziimi Wabihamdih", full_jawi: "سُبْحَانَ رَبِّيَ الْعَظِيمِ وَبِحَمْدِهِ", translation: 'Maha Suci Tuhanku Yang Maha Agung' },
+            { type: 'Wajib', title_rumi: 'Bacaan I\'tidal', title_jawi: 'باچاءن اعتدال', full_rumi: "Sami'allaahu Liman Hamidah. Rabbanaa Lakal Hamd.", full_jawi: "سَمِعَ اللهُ لِمَنْ حَمِدَهُ. رَبَّنَا لَكَ الْحَمْدُ", translation: 'Allah mendengar orang yang memuji-Nya. Wahai Tuhan kami, bagi-Mu segala puji.' },
+            { type: 'Wajib', title_rumi: 'Bacaan Sujud', title_jawi: 'باچاءن سوجود', full_rumi: "Subhaana Rabbiyal A'laa Wabihamdih", full_jawi: "سُبْحَانَ رَبِّيَ الأَعْلَى وَبِحَمْدِهِ", translation: 'Maha Suci Tuhanku Yang Maha Tinggi' },
+            { type: 'Wajib', title_rumi: 'Duduk Antara Dua Sujud', title_jawi: 'دودوق انتارا دوا سوجود', full_rumi: "Rabbighfirli Warhamni Wajburni Warfa'ni Warzuqni Wahdini Wa'aafini Wa'fu 'anni", full_jawi: "رَبِّ اغْفِرْ لِي وَارْحَمْنِي وَاجْبُرْنِي وَارْفَعْنِي وَارْزُقْنِي وَاهْدِنِي وَعَافِنِي وَاعْفُ عَنِّي", translation: 'Ya Tuhanku, ampunilah aku, rahmatilah aku, cukupkanlah aku, angkatlah darjatku, berilah aku rezeki, berilah aku petunjuk, sejahterakanlah aku dan maafkanlah aku.' },
+            { type: 'Wajib', title_rumi: 'Tahiyat Akhir', title_jawi: 'تحيات أخير', full_rumi: "Attahiyyatul mubarakatus solawatut taiyibatu lillah. Assalamu'alaika aiyuhan nabiyu warahmatullayhi wabarakatuh. Assalamu'alaina wa'la 'ibadillahis salihin. Asyhadu alla ilaha illallah, wa asyhadu anna Muhammadar Rasulullah. Allahumma solli 'ala Muhammad wa 'ala ali Muhammad. Kama sollaita 'ala Ibrahim wa 'ala ali Ibrahim. Wabarik 'ala Muhammad wa 'ala ali Muhammad. Kama barakta 'ala Ibrahim wa 'ala ali Ibrahim. Fil 'alamina innaka hamidum majid.", full_jawi: "التَّحِيَّاتُ الْمُبَارَكَاتُ الصَّلَوَاتُ الطَّيِّبَاتُ لِلَّهِ. السَّلامُ عَلَيْكَ أَيُّهَا النَّبِيُّ وَرَحْمَةُ اللَّهِ وَبَرَكَاتُهُ. السَّلامُ عَلَيْنَا وَعَلَى عِبَادِ اللَّهِ الصَّالِحِينَ. أَشْهَدُ أَنْ لا إِلَهَ إِلا اللَّهُ وَأَشْهَدُ أَنَّ مُحَمَّدًا رَسُولُ اللَّهِ. اللَّهُمَّ صَلِّ عَلَى مُحَمَّدٍ وَعَلَى آلِ مُحَمَّدٍ. كَمَا صَلَّيْتَ عَلَى إِبْرَاهِيمَ وَعَلَى آلِ إِبْرَاهِيمَ. وَبَارِكْ عَلَى مُحَمَّدٍ وَعَلَى آلِ مُحَمَّدٍ. كَمَا بَارَكْتَ عَلَى إِبْرَاهِيمَ وَعَلَى آلِ إِبْرَاهِيمَ. فِي الْعَالَمِينَ إِنَّكَ حَمِيدٌ مَجِيدٌ.", translation: 'Segala kehormatan, keberkatan...' },
+            { type: 'Wajib', title_rumi: 'Salam', title_jawi: 'سلام', full_rumi: 'Assalamualaikum Warahmatullaah', full_jawi: 'السَّلاَمُ عَلَيْكُمْ وَرَحْمَةُ اللهِ', translation: 'Sejahtera ke atas kamu dan rahmat Allah' },
+        ];
+
+        // --- PEMBOLEHUBAH PERMAINAN ---
+        let currentLevel = 1;
+        let attemptCount = 1;
+        const totalLevels = gameData.length;
+        
+        // --- PERSEDIAAN AUDIO ---
+        const synth = new Tone.Synth().toDestination();
+        const clap = new Tone.NoiseSynth({
+            noise: { type: 'white' },
+            envelope: { attack: 0.001, decay: 0.15, sustain: 0, release: 0.2 },
+        }).toDestination();
+
+        // --- ELEMEN DOM ---
+        const screens = document.querySelectorAll('.screen');
+        const notesContent = document.getElementById('notes-content');
+        const optionsContainer = document.getElementById('options-container');
+        const feedbackMessage = document.getElementById('feedback-message');
+        const levelIndicator = document.getElementById('level-indicator');
+        const questionRumi = document.getElementById('question-rumi');
+        const questionJawi = document.getElementById('question-jawi');
+
+        // --- FUNGSI PERMAINAN ---
+        function showScreen(screenId) {
+            screens.forEach(screen => {
+                screen.style.display = 'none';
+            });
+            document.getElementById(screenId).style.display = 'block';
+        }
+
+        function startGame() {
+            currentLevel = 1;
+            loadLevel(currentLevel);
+        }
+
+        function loadLevel(level) {
+            attemptCount = 1; // Reset cubaan untuk setiap tahap baru
+            const data = gameData.find(item => item.level === level);
+            if (!data) return;
+
+            levelIndicator.textContent = `Level ${level} / ${totalLevels}`;
+            questionRumi.textContent = data.question_rumi;
+            questionJawi.textContent = data.question_jawi;
+            
+            optionsContainer.innerHTML = '';
+            feedbackMessage.textContent = '';
+
+            data.options.forEach(option => {
+                const button = document.createElement('button');
+                button.className = 'btn card p-4 text-left w-full bg-white hover:bg-indigo-50';
+                button.innerHTML = `<p class="rumi font-semibold text-gray-800">${option.rumi}</p><p class="jawi text-gray-600">${option.jawi}</p>`;
+                button.dataset.correct = option.correct;
+                button.addEventListener('click', handleAnswer);
+                optionsContainer.appendChild(button);
+            });
+        }
+        
+        function playClapSound() {
+            if (Tone.context.state !== 'running') { Tone.context.resume(); }
+            const now = Tone.now();
+            clap.triggerAttack(now);
+            clap.triggerAttack(now + 0.05);
+            clap.triggerAttack(now + 0.15);
+        }
+
+        function handleAnswer(event) {
+            if (Tone.context.state !== 'running') { Tone.context.resume(); }
+
+            const selectedButton = event.currentTarget;
+            const isCorrect = selectedButton.dataset.correct === 'true';
+            
+            Array.from(optionsContainer.children).forEach(btn => btn.disabled = true);
+
+            if (isCorrect) {
+                selectedButton.classList.add('correct-answer');
+                feedbackMessage.textContent = 'Bagus! (باڬوس!)';
+                feedbackMessage.className = 'mt-4 h-8 text-xl font-bold text-green-600';
+                synth.triggerAttackRelease("C5", "8n");
+
+                setTimeout(() => {
+                    currentLevel++;
+                    if (currentLevel > totalLevels) {
+                        playClapSound();
+                        showScreen('end-screen');
+                    } else {
+                        loadLevel(currentLevel);
+                    }
+                }, 1500);
+            } else {
+                selectedButton.classList.add('wrong-answer');
+                if (attemptCount === 1) {
+                    feedbackMessage.textContent = 'Salah. Cuba sekali lagi!';
+                    feedbackMessage.className = 'mt-4 h-8 text-xl font-bold text-orange-500';
+                    attemptCount++;
+                    setTimeout(() => {
+                        Array.from(optionsContainer.children).forEach(btn => {
+                            btn.disabled = false;
+                            btn.classList.remove('wrong-answer');
+                        });
+                        feedbackMessage.textContent = '';
+                    }, 2000);
+                } else {
+                    feedbackMessage.textContent = 'Jawapan betul ditunjukkan.';
+                    feedbackMessage.className = 'mt-4 h-8 text-xl font-bold text-red-600';
+                    const correctButton = optionsContainer.querySelector('[data-correct="true"]');
+                    correctButton.classList.add('correct-answer');
+
+                    setTimeout(() => {
+                        currentLevel++;
+                        if (currentLevel > totalLevels) {
+                            playClapSound();
+                            showScreen('end-screen');
+                        } else {
+                            loadLevel(currentLevel);
+                        }
+                    }, 2500);
+                }
+            }
+        }
+
+        function populateNotes() {
+            notesContent.innerHTML = '';
+            notesData.forEach(note => {
+                const tagColor = note.type === 'Wajib' ? 'bg-red-500' : 'bg-green-500';
+                const tagText = note.type === 'Wajib' ? 'Wajib (واجب)' : 'Sunat (سنة)';
+                
+                const noteContainer = document.createElement('div');
+                noteContainer.className = 'bg-white rounded-lg shadow-md';
+
+                noteContainer.innerHTML = `
+                    <button class="accordion-button flex justify-between items-center w-full p-4 text-left">
+                        <div class="flex-1 pr-4">
+                            <h3 class="text-md font-bold text-indigo-800">${note.title_rumi}</h3>
+                            <p class="text-lg font-bold text-gray-500 jawi">${note.title_jawi}</p>
+                        </div>
+                        <span class="text-xs font-bold text-white ${tagColor} px-2 py-1 rounded-full">${tagText}</span>
+                    </button>
+                    <div class="accordion-content">
+                        <div class="p-4 border-t border-gray-200">
+                            <p class="rumi font-semibold text-gray-800 mb-2 leading-relaxed">${note.full_rumi}</p>
+                            <p class="jawi text-right text-gray-700 leading-relaxed">${note.full_jawi}</p>
+                            <p class="text-sm text-gray-500 italic mt-3"><b>Maksud:</b> ${note.translation}</p>
+                        </div>
+                    </div>
+                `;
+                notesContent.appendChild(noteContainer);
+            });
+
+            document.querySelectorAll('.accordion-button').forEach(button => {
+                button.addEventListener('click', () => {
+                    const content = button.nextElementSibling;
+                    button.classList.toggle('active');
+
+                    if (content.style.maxHeight) {
+                        content.style.maxHeight = null;
+                    } else {
+                        content.style.maxHeight = content.scrollHeight + "px";
+                    }
+                });
+            });
+        }
+
+        // --- INISIALISASI ---
+        document.addEventListener('DOMContentLoaded', () => {
+            showScreen('main-menu');
+            populateNotes();
+        });
+    </script>
+</body>
+</html>
